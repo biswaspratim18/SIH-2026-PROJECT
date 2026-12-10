@@ -7,6 +7,8 @@ import React, { useEffect, useRef, useState, useMemo } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { AreaChart, Area, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { Languages, Sun, Moon, Siren, Check, ChevronDown } from 'lucide-react';
+import { TRANSLATIONS, LANGUAGE_OPTIONS, UILanguage } from './translations';
 
 const initialLocations = [
   { id: 1, name: "Siliguri", lat: 26.7271, lng: 88.3953, rainfall: 95, soilMoisture: 78, slope: 32, temperature: 23 },
@@ -229,6 +231,30 @@ const getEvacuationMessage = (place: string, lang: string) => {
 };
 
 export default function App() {
+  const [uiLanguage, setUiLanguage] = useState<UILanguage>('English');
+  const [showLangMenu, setShowLangMenu] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState(false);
+  const langMenuRef = useRef<HTMLDivElement>(null);
+
+  const t = TRANSLATIONS[uiLanguage];
+
+  useEffect(() => {
+    document.body.classList.toggle('dark-mode', isDarkMode);
+    return () => {
+      document.body.classList.remove('dark-mode');
+    };
+  }, [isDarkMode]);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (langMenuRef.current && !langMenuRef.current.contains(event.target as Node)) {
+        setShowLangMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   const [locations, setLocations] = useState(initialLocations);
   const [selectedLocationId, setSelectedLocationId] = useState<number | null>(null);
   const [showRiskModal, setShowRiskModal] = useState(false);
@@ -1098,35 +1124,126 @@ export default function App() {
       {/* ALERT TICKER */}
       <div className="alert-ticker-wrap">
         <div className="alert-ticker">
-          PLEASE REPORT HAZARD BELOW IF YOU FIND ANYTHING WRONG AROUND YOU , WE ARE HERE TO HELP !!!
+          {t.tickerText}
         </div>
       </div>
 
       {/* HEADER */}
       <header>
+        <div className="header-top-bar">
+          <div className="header-top-controls">
+            {/* Language Switcher */}
+            <div className="lang-switcher" ref={langMenuRef}>
+              <button
+                type="button"
+                className="top-control-btn"
+                onClick={() => setShowLangMenu(prev => !prev)}
+                aria-label={t.languageLabel}
+                aria-expanded={showLangMenu}
+                title={t.languageLabel}
+              >
+                <Languages size={18} />
+                <span>{LANGUAGE_OPTIONS.find(l => l.code === uiLanguage)?.shortLabel}</span>
+                <ChevronDown size={14} className={showLangMenu ? 'chevron-rotated' : ''} />
+              </button>
+
+              {showLangMenu && (
+                <div className="lang-dropdown" role="menu">
+                  {LANGUAGE_OPTIONS.map(option => (
+                    <button
+                      key={option.code}
+                      type="button"
+                      role="menuitem"
+                      className={`lang-option ${uiLanguage === option.code ? 'active' : ''}`}
+                      onClick={() => {
+                        setUiLanguage(option.code);
+                        setShowLangMenu(false);
+                      }}
+                    >
+                      <span>{option.nativeLabel}</span>
+                      {uiLanguage === option.code && <Check size={15} />}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Light / Dark Mode Toggle */}
+            <button
+              type="button"
+              className="top-control-btn theme-toggle-btn"
+              onClick={() => setIsDarkMode(prev => !prev)}
+              aria-label={isDarkMode ? t.switchToLight : t.switchToDark}
+              title={isDarkMode ? t.switchToLight : t.switchToDark}
+            >
+              {isDarkMode ? <Sun size={18} className="sun-icon" /> : <Moon size={18} className="moon-icon" />}
+              <span>{isDarkMode ? t.switchToLight : t.switchToDark}</span>
+            </button>
+          </div>
+        </div>
+
         <div className="header-content">
-          <h1>Landslide Risk Monitoring System</h1>
-          <p>Real-time monitoring and risk assessment of landslide-prone regions</p>
+          <h1>{t.headerTitle}</h1>
+          <p>{t.headerSubtitle}</p>
         </div>
       </header>
 
       {/* HERO SECTION */}
       <section className="hero">
-        <h2>Monitor. Predict. Protect.</h2>
-        <p>
-          Explore landslide risk levels across vulnerable regions
-          using environmental monitoring data.
-        </p>
-        <div className="hero-buttons">
-          <button id="exploreButton" className="btn-explore" onClick={handleExplore}>
-            Explore Risk Map
-          </button>
-          <button className="btn-register" onClick={() => setShowRegModal(true)}>
-            REGISTER AND STAY UPDATED
-          </button>
-          <button className="btn-report" onClick={() => setShowReportModal(true)}>
-            Report Hazard
-          </button>
+        <div className="hero-inner">
+          <div className="hero-main">
+            <h2>{t.heroTitle}</h2>
+            <p>{t.heroSubtitle}</p>
+            <div className="hero-buttons">
+              <button id="exploreButton" className="btn-explore" onClick={handleExplore}>
+                {t.exploreRiskMap}
+              </button>
+              <button className="btn-register" onClick={() => setShowRegModal(true)}>
+                {t.registerStayUpdated}
+              </button>
+              <button className="btn-report" onClick={() => setShowReportModal(true)}>
+                <span className="alert-beacon" aria-hidden="true"></span>
+                <Siren size={19} strokeWidth={2.4} />
+                <span>{t.reportHazard}</span>
+              </button>
+            </div>
+          </div>
+
+          <aside className="team-info-box" aria-label="Team Tech Titans">
+            <div className="team-info-header">
+              <span className="team-project-tag">{t.projectTag}</span>
+              <h3>Tech Titans</h3>
+            </div>
+            <div className="team-info-body">
+              <div className="team-members-label">{t.teamMembersLabel}</div>
+              <ol className="team-members-list">
+                <li className="team-leader">
+                  <span className="member-num">1.</span>
+                  <span>Pratim Biswas <strong>{t.teamLeaderTag}</strong></span>
+                </li>
+                <li>
+                  <span className="member-num">2.</span>
+                  <span>Sidhant Verma</span>
+                </li>
+                <li>
+                  <span className="member-num">3.</span>
+                  <span>Tayan Sardar</span>
+                </li>
+                <li>
+                  <span className="member-num">4.</span>
+                  <span>Sneha Mandal</span>
+                </li>
+                <li>
+                  <span className="member-num">5.</span>
+                  <span>Shibam Nandi</span>
+                </li>
+                <li>
+                  <span className="member-num">6.</span>
+                  <span>Debraj Patra</span>
+                </li>
+              </ol>
+            </div>
+          </aside>
         </div>
       </section>
 
@@ -1134,52 +1251,51 @@ export default function App() {
       <div className="dashboard-container">
         {/* MAP SECTION */}
         <section className="map-section">
-          <h2>Risk Monitoring Map</h2>
+          <h2>{t.mapSectionTitle}</h2>
           <p className="map-description">
-            Click on a location to view its environmental conditions
-            and calculated landslide risk.
+            {t.mapDescription}
           </p>
 
           {/* SDRF LOCATOR */}
           <div style={{ backgroundColor: '#0f172a', border: '2px solid #3b82f6', padding: '15px', textAlign: 'center', marginBottom: '15px', borderRadius: '8px' }}>
-            <h3 style={{ color: 'white', margin: '0 0 10px 0', fontSize: '20px' }}>🚨 Locate Nearest SDRF Unit</h3>
+            <h3 style={{ color: 'white', margin: '0 0 10px 0', fontSize: '20px' }}>{t.locateSdrfTitle}</h3>
             <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', flexWrap: 'wrap' }}>
               <input 
                 type="text" 
                 id="sdrf-input" 
-                placeholder="Enter District (e.g., Kamrup, Jalpaiguri)" 
+                placeholder={t.sdrfPlaceholder}
                 value={sdrfSearchQuery}
                 onChange={(e) => setSdrfSearchQuery(e.target.value)}
-                style={{ padding: '10px', width: '300px', borderRadius: '4px', border: '1px solid #94a3b8', fontSize: '15px', color: '#000000', backgroundColor: '#ffffff' }}
+                style={{ padding: '10px', width: '300px', borderRadius: '4px', border: '1px solid #94a3b8', fontSize: '15px', color: isDarkMode ? '#f8fafc' : '#000000', backgroundColor: isDarkMode ? '#1e293b' : '#ffffff' }}
               />
               <button 
                 id="find-sdrf-btn" 
                 onClick={handleSdrfSearch}
                 style={{ padding: '10px 20px', background: '#3b82f6', color: 'white', border: 'none', borderRadius: '4px', fontWeight: 'bold', cursor: 'pointer', fontSize: '15px' }}
               >
-                Find SDRF Team
+                {t.findSdrfBtn}
               </button>
             </div>
           </div>
 
           {/* LANDSLIDE RISK SCANNER */}
           <div style={{ backgroundColor: '#1e293b', border: '2px solid #f59e0b', padding: '15px', textAlign: 'center', marginBottom: '15px', borderRadius: '8px' }}>
-            <h3 style={{ color: 'white', margin: '0 0 10px 0', fontSize: '20px' }}>⚠️ Landslide Risk Scanner</h3>
+            <h3 style={{ color: 'white', margin: '0 0 10px 0', fontSize: '20px' }}>{t.riskScannerTitle}</h3>
             <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', flexWrap: 'wrap' }}>
               <input 
                 type="text" 
                 id="risk-input" 
-                placeholder="Check Landslide Risk (e.g. Darjeeling)" 
+                placeholder={t.riskPlaceholder}
                 value={riskSearchQuery}
                 onChange={(e) => setRiskSearchQuery(e.target.value)}
-                style={{ padding: '10px', width: '300px', borderRadius: '4px', border: '1px solid #94a3b8', fontSize: '15px', color: '#000000', backgroundColor: '#ffffff' }}
+                style={{ padding: '10px', width: '300px', borderRadius: '4px', border: '1px solid #94a3b8', fontSize: '15px', color: isDarkMode ? '#f8fafc' : '#000000', backgroundColor: isDarkMode ? '#0f172a' : '#ffffff' }}
               />
               <button 
                 id="scan-risk-btn" 
                 onClick={handleRiskScan}
                 style={{ padding: '10px 20px', background: '#f59e0b', color: 'black', border: 'none', borderRadius: '4px', fontWeight: 'bold', cursor: 'pointer', fontSize: '15px' }}
               >
-                Scan District Risk
+                {t.scanRiskBtn}
               </button>
             </div>
           </div>
@@ -1222,10 +1338,12 @@ export default function App() {
               borderRadius: '8px', color: 'white', width: '200px', 
               boxShadow: '0 4px 10px rgba(0,0,0,0.5)', backdropFilter: 'blur(5px)'
             }}>
-              <h4 style={{ margin: '0 0 10px 0', color: '#38bdf8', borderBottom: '1px solid #38bdf8', paddingBottom: '5px' }}>🛰️ Live Telemetry</h4>
-              <p id="telemetry-district" style={{ margin: '5px 0', fontWeight: 'bold', color: '#f8fafc' }}>{telemetryDistrict}</p>
-              <span style={{ display: 'block', margin: '5px 0', fontSize: '14px' }}>Temp: <span id="telemetry-temp" style={{ color: '#fca5a5' }}>{telemetryTemp}</span>°C</span>
-              <span style={{ display: 'block', margin: '5px 0', fontSize: '14px' }}>Rain: <span id="telemetry-rain" style={{ color: '#93c5fd' }}>{telemetryRain}</span> mm</span>
+              <h4 style={{ margin: '0 0 10px 0', color: '#38bdf8', borderBottom: '1px solid #38bdf8', paddingBottom: '5px' }}>{t.liveTelemetryTitle}</h4>
+              <p id="telemetry-district" style={{ margin: '5px 0', fontWeight: 'bold', color: '#f8fafc' }}>
+                {telemetryDistrict === 'Awaiting Target...' ? t.awaitingTarget : telemetryDistrict}
+              </p>
+              <span style={{ display: 'block', margin: '5px 0', fontSize: '14px' }}>{t.tempLabel}: <span id="telemetry-temp" style={{ color: '#fca5a5' }}>{telemetryTemp}</span>°C</span>
+              <span style={{ display: 'block', margin: '5px 0', fontSize: '14px' }}>{t.rainLabel}: <span id="telemetry-rain" style={{ color: '#93c5fd' }}>{telemetryRain}</span> mm</span>
             </div>
 
             <button 
@@ -1245,117 +1363,117 @@ export default function App() {
                 boxShadow: '0 4px 6px rgba(0,0,0,0.3)'
               }}
             >
-              {campsVisible ? "Hide Relief Camps" : "🏕️ Toggle Relief Camps"}
+              {campsVisible ? t.hideReliefCamps : t.toggleReliefCamps}
             </button>
           </div>
 
           {/* STANDALONE LIVE WEATHER SEARCH */}
           <div style={{ backgroundColor: '#0f172a', padding: '15px', textAlign: 'center', marginTop: '15px', borderRadius: '8px', border: '1px solid #38bdf8' }}>
-            <h3 style={{ color: '#38bdf8', margin: '0 0 10px 0', fontSize: '18px' }}>🛰️ Fetch Live Weather Telemetry</h3>
+            <h3 style={{ color: '#38bdf8', margin: '0 0 10px 0', fontSize: '18px' }}>{t.fetchWeatherTitle}</h3>
             <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', flexWrap: 'wrap' }}>
               <input 
                 type="text" 
                 id="weather-district-input"
-                placeholder="Type Jalpaiguri or Darjeeling" 
+                placeholder={t.weatherPlaceholder}
                 value={telemetrySearch}
                 onChange={(e) => setTelemetrySearch(e.target.value)}
-                style={{ padding: '10px', width: '300px', borderRadius: '4px', border: '1px solid #38bdf8', fontSize: '15px', color: '#000000', backgroundColor: '#ffffff' }}
+                style={{ padding: '10px', width: '300px', borderRadius: '4px', border: '1px solid #38bdf8', fontSize: '15px', color: isDarkMode ? '#f8fafc' : '#000000', backgroundColor: isDarkMode ? '#1e293b' : '#ffffff' }}
               />
               <button 
                 id="fetch-weather-btn" 
                 onClick={handleLiveWeatherSearch}
                 style={{ padding: '10px 20px', background: '#38bdf8', color: 'black', border: 'none', borderRadius: '4px', fontWeight: 'bold', cursor: 'pointer', fontSize: '15px' }}
               >
-                Fetch Live Data
+                {t.fetchLiveDataBtn}
               </button>
             </div>
           </div>
 
           {/* THREAT MATRIX TELEMETRY */}
-          <div style={{ backgroundColor: '#f8f9fa', padding: '20px', marginTop: '15px', borderRadius: '8px' }}>
+          <div style={{ backgroundColor: isDarkMode ? '#111827' : '#f8f9fa', border: isDarkMode ? '1px solid #1e293b' : 'none', padding: '20px', marginTop: '15px', borderRadius: '8px' }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '15px' }}>
               
-              <div style={{ backgroundColor: 'white', borderRadius: '8px', padding: '15px', boxShadow: '0 4px 6px rgba(0,0,0,0.05)' }}>
-                <div style={{ fontSize: '12px', fontWeight: 'bold', color: '#64748b', marginBottom: '8px' }}>RAIN RATE & 24H</div>
-                <div style={{ fontSize: '22px', fontWeight: 'bold', color: '#0f172a', marginBottom: '5px' }}>
+              <div style={{ backgroundColor: isDarkMode ? '#1e293b' : 'white', border: isDarkMode ? '1px solid #334155' : 'none', borderRadius: '8px', padding: '15px', boxShadow: '0 4px 6px rgba(0,0,0,0.05)' }}>
+                <div style={{ fontSize: '12px', fontWeight: 'bold', color: isDarkMode ? '#94a3b8' : '#64748b', marginBottom: '8px' }}>{t.rainRateTitle}</div>
+                <div style={{ fontSize: '22px', fontWeight: 'bold', color: isDarkMode ? '#f8fafc' : '#0f172a', marginBottom: '5px' }}>
                   <span id="telemetry-rain-rate">{telemetryRainRate}</span> mm/hr
                 </div>
-                <div style={{ fontSize: '12px', color: '#94a3b8' }}>Live Satellite Sync</div>
+                <div style={{ fontSize: '12px', color: '#94a3b8' }}>{t.liveSatelliteSync}</div>
               </div>
 
-              <div style={{ backgroundColor: 'white', borderRadius: '8px', padding: '15px', boxShadow: '0 4px 6px rgba(0,0,0,0.05)' }}>
-                <div style={{ fontSize: '12px', fontWeight: 'bold', color: '#64748b', marginBottom: '8px' }}>SOIL SATURATION ESTIMATE</div>
-                <div style={{ fontSize: '22px', fontWeight: 'bold', color: '#0f172a', marginBottom: '5px' }}>
+              <div style={{ backgroundColor: isDarkMode ? '#1e293b' : 'white', border: isDarkMode ? '1px solid #334155' : 'none', borderRadius: '8px', padding: '15px', boxShadow: '0 4px 6px rgba(0,0,0,0.05)' }}>
+                <div style={{ fontSize: '12px', fontWeight: 'bold', color: isDarkMode ? '#94a3b8' : '#64748b', marginBottom: '8px' }}>{t.soilSaturationTitle}</div>
+                <div style={{ fontSize: '22px', fontWeight: 'bold', color: isDarkMode ? '#f8fafc' : '#0f172a', marginBottom: '5px' }}>
                   <span id="telemetry-soil">45.7</span> %
                 </div>
-                <div style={{ fontSize: '12px', color: '#94a3b8' }}>Calculated via precipitation</div>
+                <div style={{ fontSize: '12px', color: '#94a3b8' }}>{t.calculatedViaPrecip}</div>
               </div>
 
-              <div style={{ backgroundColor: 'white', borderRadius: '8px', padding: '15px', boxShadow: '0 4px 6px rgba(0,0,0,0.05)' }}>
-                <div style={{ fontSize: '12px', fontWeight: 'bold', color: '#64748b', marginBottom: '8px' }}>BISHOP STABILITY (FS)</div>
+              <div style={{ backgroundColor: isDarkMode ? '#1e293b' : 'white', border: isDarkMode ? '1px solid #334155' : 'none', borderRadius: '8px', padding: '15px', boxShadow: '0 4px 6px rgba(0,0,0,0.05)' }}>
+                <div style={{ fontSize: '12px', fontWeight: 'bold', color: isDarkMode ? '#94a3b8' : '#64748b', marginBottom: '8px' }}>{t.bishopStabilityTitle}</div>
                 <div style={{ fontSize: '22px', marginBottom: '5px' }}>
                   <span id="telemetry-stability" style={{ color: telemetryStabilityColor, fontWeight: 'bold' }}>{telemetryStability}</span>
                 </div>
-                <div style={{ fontSize: '12px', color: '#94a3b8' }}>Critical Failure Imminent</div>
+                <div style={{ fontSize: '12px', color: '#94a3b8' }}>{t.criticalFailureImminent}</div>
               </div>
 
-              <div style={{ backgroundColor: 'white', borderRadius: '8px', padding: '15px', boxShadow: '0 4px 6px rgba(0,0,0,0.05)' }}>
-                <div style={{ fontSize: '12px', fontWeight: 'bold', color: '#64748b', marginBottom: '8px' }}>EVACUATION STATUS</div>
+              <div style={{ backgroundColor: isDarkMode ? '#1e293b' : 'white', border: isDarkMode ? '1px solid #334155' : 'none', borderRadius: '8px', padding: '15px', boxShadow: '0 4px 6px rgba(0,0,0,0.05)' }}>
+                <div style={{ fontSize: '12px', fontWeight: 'bold', color: isDarkMode ? '#94a3b8' : '#64748b', marginBottom: '8px' }}>{t.evacStatusTitle}</div>
                 <div style={{ fontSize: '22px', marginBottom: '5px' }}>
                   <span id="telemetry-evac" style={{ color: telemetryEvacColor, fontWeight: 'bold' }}>{telemetryEvac}</span>
                 </div>
-                <div style={{ fontSize: '12px', color: '#94a3b8' }}>Awaiting SDRF Command</div>
+                <div style={{ fontSize: '12px', color: '#94a3b8' }}>{t.awaitingSdrfCommand}</div>
               </div>
 
             </div>
           </div>
 
           {/* CITIZEN REPORTER INCIDENT FEED */}
-          <div style={{ backgroundColor: '#ffffff', height: '400px', overflowY: 'auto', padding: '20px', marginTop: '15px', borderRadius: '8px', border: '1px solid #e2e8f0', boxShadow: '0 4px 6px rgba(0,0,0,0.05)' }}>
-            <h3 style={{ margin: '0 0 15px 0', fontSize: '18px', color: '#1e293b', borderBottom: '2px solid #f1f5f9', paddingBottom: '10px' }}>
-              📡 Live Citizen Reports - Priority Queue
+          <div style={{ backgroundColor: isDarkMode ? '#1e293b' : '#ffffff', height: '400px', overflowY: 'auto', padding: '20px', marginTop: '15px', borderRadius: '8px', border: isDarkMode ? '1px solid #334155' : '1px solid #e2e8f0', boxShadow: '0 4px 6px rgba(0,0,0,0.05)' }}>
+            <h3 style={{ margin: '0 0 15px 0', fontSize: '18px', color: isDarkMode ? '#f8fafc' : '#1e293b', borderBottom: isDarkMode ? '2px solid #334155' : '2px solid #f1f5f9', paddingBottom: '10px' }}>
+              {t.citizenReportsTitle}
             </h3>
             
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               
               {/* Critical Alert */}
-              <div style={{ borderLeft: '4px solid #ef4444', backgroundColor: '#fef2f2', padding: '12px', borderRadius: '6px' }}>
+              <div style={{ borderLeft: '4px solid #ef4444', backgroundColor: isDarkMode ? 'rgba(239, 68, 68, 0.14)' : '#fef2f2', padding: '12px', borderRadius: '6px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '5px' }}>
-                  <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#ef4444' }}>CRITICAL</span>
-                  <span style={{ fontSize: '11px', color: '#64748b' }}>Just Now</span>
+                  <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#ef4444' }}>{t.criticalTag}</span>
+                  <span style={{ fontSize: '11px', color: isDarkMode ? '#94a3b8' : '#64748b' }}>{t.justNow}</span>
                 </div>
-                <div style={{ fontSize: '14px', fontWeight: 'bold', color: '#1e293b', marginBottom: '4px' }}>Landslide blocking main road</div>
-                <div style={{ fontSize: '12px', color: '#475569' }}>📍 NH-10 Highway</div>
+                <div style={{ fontSize: '14px', fontWeight: 'bold', color: isDarkMode ? '#f8fafc' : '#1e293b', marginBottom: '4px' }}>{t.incident1}</div>
+                <div style={{ fontSize: '12px', color: isDarkMode ? '#cbd5e1' : '#475569' }}>📍 NH-10 Highway</div>
               </div>
 
               {/* Warning Alert */}
-              <div style={{ borderLeft: '4px solid #f59e0b', backgroundColor: '#fffbeb', padding: '12px', borderRadius: '6px' }}>
+              <div style={{ borderLeft: '4px solid #f59e0b', backgroundColor: isDarkMode ? 'rgba(245, 158, 11, 0.14)' : '#fffbeb', padding: '12px', borderRadius: '6px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '5px' }}>
-                  <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#f59e0b' }}>WARNING</span>
-                  <span style={{ fontSize: '11px', color: '#64748b' }}>2 mins ago</span>
+                  <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#f59e0b' }}>{t.warningTag}</span>
+                  <span style={{ fontSize: '11px', color: isDarkMode ? '#94a3b8' : '#64748b' }}>{t.twoMinsAgo}</span>
                 </div>
-                <div style={{ fontSize: '14px', fontWeight: 'bold', color: '#1e293b', marginBottom: '4px' }}>Water levels rising rapidly</div>
-                <div style={{ fontSize: '12px', color: '#475569' }}>📍 Teesta River Bank</div>
+                <div style={{ fontSize: '14px', fontWeight: 'bold', color: isDarkMode ? '#f8fafc' : '#1e293b', marginBottom: '4px' }}>{t.incident2}</div>
+                <div style={{ fontSize: '12px', color: isDarkMode ? '#cbd5e1' : '#475569' }}>📍 Teesta River Bank</div>
               </div>
 
               {/* Warning Alert */}
-              <div style={{ borderLeft: '4px solid #f59e0b', backgroundColor: '#fffbeb', padding: '12px', borderRadius: '6px' }}>
+              <div style={{ borderLeft: '4px solid #f59e0b', backgroundColor: isDarkMode ? 'rgba(245, 158, 11, 0.14)' : '#fffbeb', padding: '12px', borderRadius: '6px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '5px' }}>
-                  <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#f59e0b' }}>WARNING</span>
-                  <span style={{ fontSize: '11px', color: '#64748b' }}>15 mins ago</span>
+                  <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#f59e0b' }}>{t.warningTag}</span>
+                  <span style={{ fontSize: '11px', color: isDarkMode ? '#94a3b8' : '#64748b' }}>{t.fifteenMinsAgo}</span>
                 </div>
-                <div style={{ fontSize: '14px', fontWeight: 'bold', color: '#1e293b', marginBottom: '4px' }}>Deep road cracks observed</div>
-                <div style={{ fontSize: '12px', color: '#475569' }}>📍 Shillong Bypass</div>
+                <div style={{ fontSize: '14px', fontWeight: 'bold', color: isDarkMode ? '#f8fafc' : '#1e293b', marginBottom: '4px' }}>{t.incident3}</div>
+                <div style={{ fontSize: '12px', color: isDarkMode ? '#cbd5e1' : '#475569' }}>📍 Shillong Bypass</div>
               </div>
 
               {/* Resolved Alert */}
-              <div style={{ borderLeft: '4px solid #22c55e', backgroundColor: '#f0fdf4', padding: '12px', borderRadius: '6px' }}>
+              <div style={{ borderLeft: '4px solid #22c55e', backgroundColor: isDarkMode ? 'rgba(34, 197, 94, 0.14)' : '#f0fdf4', padding: '12px', borderRadius: '6px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '5px' }}>
-                  <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#22c55e' }}>RESOLVED</span>
-                  <span style={{ fontSize: '11px', color: '#64748b' }}>1 hr ago</span>
+                  <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#22c55e' }}>{t.resolvedTag}</span>
+                  <span style={{ fontSize: '11px', color: isDarkMode ? '#94a3b8' : '#64748b' }}>{t.oneHrAgo}</span>
                 </div>
-                <div style={{ fontSize: '14px', fontWeight: 'bold', color: '#1e293b', marginBottom: '4px' }}>SDRF team arrived & area secured</div>
-                <div style={{ fontSize: '12px', color: '#475569' }}>📍 Kamrup Rural</div>
+                <div style={{ fontSize: '14px', fontWeight: 'bold', color: isDarkMode ? '#f8fafc' : '#1e293b', marginBottom: '4px' }}>{t.incident4}</div>
+                <div style={{ fontSize: '12px', color: isDarkMode ? '#cbd5e1' : '#475569' }}>📍 Kamrup Rural</div>
               </div>
 
             </div>
@@ -1372,8 +1490,8 @@ export default function App() {
               maxWidth: '90vw',
               maxHeight: '85vh',
               overflowY: 'auto',
-              background: 'white',
-              color: 'black',
+              background: isDarkMode ? '#1e293b' : 'white',
+              color: isDarkMode ? '#f8fafc' : 'black',
               padding: '16px',
               borderRadius: '12px',
               boxShadow: '0px 6px 24px rgba(0,0,0,0.3)',
@@ -1384,7 +1502,7 @@ export default function App() {
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <b style={{ color: '#475569', fontSize: '12px' }}>💬 Emergency SMS Broadcast • Now</b>
+              <b style={{ color: isDarkMode ? '#cbd5e1' : '#475569', fontSize: '12px' }}>💬 Emergency SMS Broadcast • Now</b>
               <button 
                 onClick={() => setIsSmsToastVisible(false)}
                 style={{
@@ -1400,8 +1518,8 @@ export default function App() {
                 ✕
               </button>
             </div>
-            <h4 id="sms-title" style={{ margin: '6px 0', color: '#dc2626', fontSize: '15px' }}>{autoSmsTitle}</h4>
-            <p id="sms-text" style={{ margin: 0, fontSize: '13px', lineHeight: 1.55, whiteSpace: 'pre-line', color: '#1e293b' }}>
+            <h4 id="sms-title" style={{ margin: '6px 0', color: isDarkMode ? '#f87171' : '#dc2626', fontSize: '15px' }}>{autoSmsTitle}</h4>
+            <p id="sms-text" style={{ margin: 0, fontSize: '13px', lineHeight: 1.55, whiteSpace: 'pre-line', color: isDarkMode ? '#e2e8f0' : '#1e293b' }}>
               {autoSmsText}
             </p>
           </div>
@@ -1409,7 +1527,7 @@ export default function App() {
           {/* SIMULATION CONTROL */}
           <div className="simulation-control">
             <button id="simulateButton" onClick={handleSimulate}>
-              🔄 Simulate New Conditions
+              {t.simulateNewConditions}
             </button>
             
             <button 
@@ -1429,51 +1547,48 @@ export default function App() {
                 transition: 'all 0.3s'
               }}
             >
-              {aiScanStatus === 'idle' && '🤖 Run AI Risk Analysis'}
-              {aiScanStatus === 'scanning' && '⏳ Analyzing Satellite & Terrain Data...'}
-              {aiScanStatus === 'complete' && '🔄 Click to Scan Again'}
+              {aiScanStatus === 'idle' && t.runAiAnalysis}
+              {aiScanStatus === 'scanning' && t.analyzingData}
+              {aiScanStatus === 'complete' && t.clickToScanAgain}
             </button>
 
-            <p>
-              Simulate changing environmental conditions
-              and recalculate landslide risk.
-            </p>
+            <p>{t.simulationHelpText}</p>
           </div>
 
           {/* RISK LEVEL LEGEND */}
           <div className="risk-legend">
-            <h3>Map Legend</h3>
+            <h3>{t.mapLegendTitle}</h3>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '20px' }}>
               <div>
                 <div className="legend-item">
                   <span className="risk-dot high"></span>
-                  <span><strong>HIGH RISK</strong></span>
+                  <span><strong>{t.highRisk}</strong></span>
                 </div>
                 <div className="legend-item">
                   <span className="risk-dot moderate"></span>
-                  <span><strong>MODERATE RISK</strong></span>
+                  <span><strong>{t.moderateRisk}</strong></span>
                 </div>
                 <div className="legend-item">
                   <span className="risk-dot low"></span>
-                  <span><strong>LOW RISK</strong></span>
+                  <span><strong>{t.lowRisk}</strong></span>
                 </div>
               </div>
               <div>
                 <div className="legend-item">
                   <span>⛺</span>
-                  <span>Relief Camp</span>
+                  <span>{t.reliefCamp}</span>
                 </div>
                 <div className="legend-item">
                   <span>🏥</span>
-                  <span>Hospital</span>
+                  <span>{t.hospital}</span>
                 </div>
                 <div className="legend-item">
                   <span>🚓</span>
-                  <span>Police Station</span>
+                  <span>{t.policeStation}</span>
                 </div>
                 <div className="legend-item">
                   <span>🚑</span>
-                  <span>Emergency Service Center</span>
+                  <span>{t.emergencyCenter}</span>
                 </div>
               </div>
             </div>
@@ -1483,9 +1598,9 @@ export default function App() {
           <div id="riskDetails" className="risk-details">
             {!selectedLoc ? (
               <>
-                <h3>Location Risk Details</h3>
+                <h3>{t.locationRiskDetails}</h3>
                 <p className="select-message">
-                  Click a location on the map to view its risk information.
+                  {t.selectLocationPrompt}
                 </p>
               </>
             ) : (
@@ -1493,50 +1608,50 @@ export default function App() {
                 <div className="selected-risk">
                   <h2>{selectedLoc.name}</h2>
                   <h3 className={riskClass}>{selectedRiskResult?.level} RISK</h3>
-                  <p>Monitoring Status: <strong>Active</strong></p>
+                  <p>{t.monitoringStatus}: <strong>{t.activeStatus}</strong></p>
                 </div>
 
                 <div className="risk-info">
                   <div className="info-box">
-                    <span>🌧️ Rainfall</span>
+                    <span>{t.rainfallLabel}</span>
                     <strong>{selectedLoc.rainfall} mm</strong>
                   </div>
                   <div className="info-box">
-                    <span>💧 Soil Moisture</span>
+                    <span>{t.soilMoistureLabel}</span>
                     <strong>{selectedLoc.soilMoisture}%</strong>
                   </div>
                   <div className="info-box">
-                    <span>⛰️ Slope</span>
+                    <span>{t.slopeLabel}</span>
                     <strong>{selectedLoc.slope}°</strong>
                   </div>
                   <div className="info-box">
-                    <span>🌡️ Temperature</span>
+                    <span>{t.temperatureLabel}</span>
                     <strong>{selectedLoc.temperature}°C</strong>
                   </div>
                   <div className="info-box">
-                    <span>⚠️ Calculated Risk Score</span>
+                    <span>{t.calculatedRiskScore}</span>
                     <strong>{selectedRiskResult?.score} / 100</strong>
                   </div>
                   <div className="info-box">
-                    <span>🕐 Monitoring</span>
-                    <strong>Active</strong>
+                    <span>{t.monitoringLabel}</span>
+                    <strong>{t.activeStatus}</strong>
                   </div>
                 </div>
 
                 {/* PREDICTIVE AI CHART */}
                 <div style={{
-                  background: 'rgba(255, 255, 255, 0.7)',
+                  background: isDarkMode ? 'rgba(15, 23, 42, 0.85)' : 'rgba(255, 255, 255, 0.7)',
                   backdropFilter: 'blur(12px)',
                   padding: '24px',
                   borderRadius: '16px',
                   boxShadow: '0 8px 32px rgba(0, 0, 0, 0.08)',
-                  border: '1px solid rgba(255, 255, 255, 0.5)',
+                  border: isDarkMode ? '1px solid rgba(148, 163, 184, 0.2)' : '1px solid rgba(255, 255, 255, 0.5)',
                   marginTop: '24px',
                   fontFamily: 'sans-serif'
                 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '12px' }}>
-                    <h3 style={{ margin: 0, color: '#1e293b', fontSize: '20px', fontWeight: '700' }}>
-                      Predictive AI Risk Forecast <span style={{ color: '#ef4444' }}>{selectedLoc?.name ? `for ${selectedLoc.name}` : ''}</span>
+                    <h3 style={{ margin: 0, color: isDarkMode ? '#f8fafc' : '#1e293b', fontSize: '20px', fontWeight: '700' }}>
+                      {t.predictiveChartTitle} <span style={{ color: '#ef4444' }}>{selectedLoc?.name ? `${t.forPlacePrefix} ${selectedLoc.name}` : ''}</span>
                     </h3>
                     <span style={{ 
                       backgroundColor: '#0f172a', 
@@ -1548,7 +1663,7 @@ export default function App() {
                       boxShadow: '0 0 12px rgba(56, 189, 248, 0.3)', 
                       border: '1px solid rgba(56, 189, 248, 0.2)' 
                     }}>
-                      📍 {selectedLoc?.name || 'Select a location on the map'}
+                      📍 {selectedLoc?.name || t.selectLocationBadge}
                     </span>
                   </div>
                   
@@ -1565,9 +1680,9 @@ export default function App() {
                             <stop offset="95%" stopColor="#ef4444" stopOpacity={0}/>
                           </linearGradient>
                         </defs>
-                        <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="rgba(203, 213, 225, 0.4)" />
-                        <XAxis dataKey="name" tick={{fontSize: 13, fill: '#64748b', fontWeight: 600}} axisLine={false} tickLine={false} dy={10} />
-                        <YAxis domain={[0, 100]} tick={{fontSize: 13, fill: '#64748b', fontWeight: 500}} axisLine={false} tickLine={false} dx={-10} tickFormatter={(value) => `${value}%`} />
+                        <CartesianGrid strokeDasharray="4 4" vertical={false} stroke={isDarkMode ? 'rgba(148, 163, 184, 0.2)' : 'rgba(203, 213, 225, 0.4)'} />
+                        <XAxis dataKey="name" tick={{fontSize: 13, fill: isDarkMode ? '#cbd5e1' : '#64748b', fontWeight: 600}} axisLine={false} tickLine={false} dy={10} />
+                        <YAxis domain={[0, 100]} tick={{fontSize: 13, fill: isDarkMode ? '#cbd5e1' : '#64748b', fontWeight: 500}} axisLine={false} tickLine={false} dx={-10} tickFormatter={(value) => `${value}%`} />
                         <Tooltip 
                           contentStyle={{ backgroundColor: 'rgba(15, 23, 42, 0.9)', borderRadius: '8px', border: 'none', color: '#fff' }}
                           itemStyle={{ fontWeight: 500 }}
@@ -1605,7 +1720,7 @@ export default function App() {
                       e.currentTarget.style.boxShadow = '0 6px 20px rgba(239, 68, 68, 0.35)';
                     }}
                   >
-                    🚨 Initiate Evacuation
+                    {t.initiateEvacuation}
                   </button>
                 )}
               </>
@@ -1615,21 +1730,21 @@ export default function App() {
 
         {/* SDRF DISPATCH SIDEBAR */}
         <aside className="dispatch-sidebar">
-          <h3>🚨 SDRF Active Threats</h3>
+          <h3>{t.sdrfActiveThreats}</h3>
           <ul id="dispatchQueueList">
             {dispatchQueue.length === 0 ? (
-              <li className="empty-queue">No active threats reported.</li>
+              <li className="empty-queue">{t.noActiveThreats}</li>
             ) : (
               dispatchQueue.map(item => (
                 <li key={item.id} className={`threat-card ${item.totalScore > 80 ? 'high-severity' : 'medium-severity'} ${item.urgentCount >= 3 ? 'critical-alert' : ''}`}>
                   <div className="threat-header">
                     <h4>{item.type}</h4>
-                    <span className="severity-badge">Priority: {item.totalScore}</span>
+                    <span className="severity-badge">{t.priorityLabel}: {item.totalScore}</span>
                   </div>
                   <p className="threat-location">📍 {item.name}</p>
-                  <p className="threat-escalation">🚨 Escalations: {item.urgentCount}</p>
+                  <p className="threat-escalation">{t.escalationsLabel}: {item.urgentCount}</p>
                   <button className="dispatch-action-btn" onClick={() => handleDispatchTeam(item.id)}>
-                    Dispatch Rescue Team
+                    {t.dispatchRescueTeam}
                   </button>
                 </li>
               ))
@@ -1640,22 +1755,22 @@ export default function App() {
 
       {/* KNOWLEDGE BASE */}
       <section className="knowledge-hub">
-        <h2>NER Landslide Knowledge Base</h2>
+        <h2>{t.knowledgeBaseTitle}</h2>
         <p className="subtitle">
-          Understanding the extreme geological and environmental factors that make the North Eastern Region highly vulnerable to landslides.
+          {t.knowledgeBaseSubtitle}
         </p>
         <div className="knowledge-cards">
           <div className="info-card">
-            <h3>⛰️ Geological Fragility</h3>
-            <p>The Himalayan and Patkai ranges consist of young, loosely bound sedimentary soil, making the steep terrain inherently unstable and highly susceptible to rapid erosion.</p>
+            <h3>{t.geoFragilityTitle}</h3>
+            <p>{t.geoFragilityDesc}</p>
           </div>
           <div className="info-card">
-            <h3>🌧️ Extreme Monsoons</h3>
-            <p>Receiving some of the heaviest rainfall globally, the soil experiences rapid water saturation. This increases pore-water pressure, acting as a lubricant for massive land shifts.</p>
+            <h3>{t.extremeMonsoonsTitle}</h3>
+            <p>{t.extremeMonsoonsDesc}</p>
           </div>
           <div className="info-card">
-            <h3>🌋 Seismic Vulnerability</h3>
-            <p>The entire North Eastern Region falls under Seismic Zone V (highest risk). Frequent tectonic micro-tremors easily destabilize precarious gradients.</p>
+            <h3>{t.seismicVulnTitle}</h3>
+            <p>{t.seismicVulnDesc}</p>
           </div>
         </div>
       </section>
@@ -1780,18 +1895,18 @@ export default function App() {
       {showRiskModal && modalRiskData && (
         <div className="modal-overlay" style={{ zIndex: 10000, background: 'rgba(0,0,0,0.6)' }}>
           <div className="modal-content" style={{ textAlign: 'center', maxWidth: '400px', padding: '30px', borderRadius: '12px' }}>
-            <h3 style={{ margin: '0 0 15px 0', fontSize: '22px', color: '#102a43' }}>AI Risk Assessment</h3>
-            <p style={{ margin: '0 0 10px 0', fontSize: '18px', color: '#334e68' }}>
-              <strong>Location:</strong> {modalRiskData.name}
+            <h3 style={{ margin: '0 0 15px 0', fontSize: '22px', color: isDarkMode ? '#f8fafc' : '#102a43' }}>{t.aiRiskAssessment}</h3>
+            <p style={{ margin: '0 0 10px 0', fontSize: '18px', color: isDarkMode ? '#cbd5e1' : '#334e68' }}>
+              <strong>{t.locationLabel}:</strong> {modalRiskData.name}
             </p>
-            <p style={{ margin: '0 0 10px 0', fontSize: '18px', color: modalRiskData.level === 'HIGH' ? '#e53e3e' : modalRiskData.level === 'MODERATE' ? '#dd6b20' : '#38a169' }}>
-              <strong>Risk Level:</strong> {modalRiskData.level}
+            <p style={{ margin: '0 0 10px 0', fontSize: '18px', color: modalRiskData.level === 'HIGH' ? '#ef4444' : modalRiskData.level === 'MODERATE' ? '#f59e0b' : '#22c55e' }}>
+              <strong>{t.riskLevelLabel}:</strong> {modalRiskData.level}
             </p>
-            <p style={{ margin: '0 0 10px 0', fontSize: '18px', color: '#334e68' }}>
-              <strong>Risk Score:</strong> {modalRiskData.score} / 100
+            <p style={{ margin: '0 0 10px 0', fontSize: '18px', color: isDarkMode ? '#cbd5e1' : '#334e68' }}>
+              <strong>{t.riskScoreLabel}:</strong> {modalRiskData.score} / 100
             </p>
-            <p style={{ margin: '0 0 25px 0', fontSize: '14px', color: '#64748b', fontStyle: 'italic', padding: '10px', backgroundColor: '#f8fafc', borderRadius: '6px', border: '1px dashed #cbd5e1' }}>
-              Please scroll down to check the Predictive AI Risk Forecast graph for a detailed 7-day outlook of {modalRiskData.name}.
+            <p style={{ margin: '0 0 25px 0', fontSize: '14px', color: isDarkMode ? '#94a3b8' : '#64748b', fontStyle: 'italic', padding: '10px', backgroundColor: isDarkMode ? '#0f172a' : '#f8fafc', borderRadius: '6px', border: isDarkMode ? '1px dashed #334155' : '1px dashed #cbd5e1' }}>
+              {t.scrollForForecastPrefix} {modalRiskData.name}{t.scrollForForecastSuffix}
             </p>
             <button 
               onClick={() => setShowRiskModal(false)}
@@ -1807,7 +1922,7 @@ export default function App() {
                 width: '100%'
               }}
             >
-              OK
+              {t.okBtn}
             </button>
           </div>
         </div>
@@ -1818,11 +1933,11 @@ export default function App() {
         <div className="modal-overlay" style={{ zIndex: 10000 }}>
           <div className="modal-content" style={{ textAlign: 'center', maxWidth: '400px', padding: '30px' }}>
             <h3 style={{ color: '#e53e3e', marginBottom: '20px', fontSize: '24px' }}>Registration Declined</h3>
-            <p style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '30px', color: '#102a43' }}>
+            <p style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '30px', color: isDarkMode ? '#e2e8f0' : '#102a43' }}>
               YOUR NAME IS ALREADY REGISTERED
             </p>
             <button className="btn-submit" onClick={() => setDuplicateAlert(false)} style={{ width: '100%', padding: '12px' }}>
-              OK
+              {t.okBtn}
             </button>
           </div>
         </div>
@@ -1834,7 +1949,7 @@ export default function App() {
           <div className="modal-content" style={{ textAlign: 'center', maxWidth: '450px', padding: '40px 30px' }}>
             <div style={{ fontSize: '40px', marginBottom: '15px' }}>🚨</div>
             <h3 style={{ color: '#e53e3e', marginBottom: '15px', fontSize: '24px' }}>Help is on the way!</h3>
-            <p style={{ fontSize: '16px', lineHeight: '1.6', marginBottom: '30px', color: '#102a43', whiteSpace: 'pre-line' }}>
+            <p style={{ fontSize: '16px', lineHeight: '1.6', marginBottom: '30px', color: isDarkMode ? '#e2e8f0' : '#102a43', whiteSpace: 'pre-line' }}>
               {distressMessage}
             </p>
             <button 
@@ -1842,7 +1957,7 @@ export default function App() {
               onClick={() => setShowDistressModal(false)} 
               style={{ width: '100%', padding: '15px', background: '#f97316', fontSize: '16px', fontWeight: 'bold' }}
             >
-              OK
+              {t.okBtn}
             </button>
           </div>
         </div>
@@ -1852,18 +1967,18 @@ export default function App() {
       {showRegModal && (
         <div className="modal-overlay">
           <div className="modal-content">
-            <h3>Citizen Alerts Registration</h3>
+            <h3>{t.regModalTitle}</h3>
             <form onSubmit={handleRegSubmit}>
               <div className="form-group">
-                <label>Name:</label>
+                <label>{t.nameLabel}</label>
                 <input type="text" required value={regName} onChange={e => setRegName(e.target.value)} placeholder="e.g. Rahul Kumar" />
               </div>
               <div className="form-group">
-                <label>Mobile Number:</label>
+                <label>{t.mobileLabel}</label>
                 <input type="text" required value={regPhone} onChange={e => setRegPhone(e.target.value)} placeholder="10-digit number" />
               </div>
               <div className="form-group">
-                <label>State:</label>
+                <label>{t.stateLabel}</label>
                 <select value={regState} onChange={handleRegStateChange}>
                   <option value="Assam">Assam</option>
                   <option value="Meghalaya">Meghalaya</option>
@@ -1876,7 +1991,7 @@ export default function App() {
                 </select>
               </div>
               <div className="form-group">
-                <label>District:</label>
+                <label>{t.districtLabel}</label>
                 <select value={regDistrict} onChange={e => setRegDistrict(e.target.value)}>
                   {NER_DISTRICTS[regState].map(dist => (
                     <option key={dist} value={dist}>{dist}</option>
@@ -1884,7 +1999,7 @@ export default function App() {
                 </select>
               </div>
               <div className="form-group">
-                <label>Preferred Alert Language:</label>
+                <label>{t.preferredLanguageLabel}</label>
                 <select value={regLanguage} onChange={e => setRegLanguage(e.target.value)}>
                   <option value="English">English</option>
                   <option value="Assamese">Assamese (অসমীয়া)</option>
@@ -1893,8 +2008,8 @@ export default function App() {
                 </select>
               </div>
               <div className="modal-actions">
-                <button type="button" className="btn-cancel" onClick={() => setShowRegModal(false)}>Cancel</button>
-                <button type="submit" className="btn-submit">Register</button>
+                <button type="button" className="btn-cancel" onClick={() => setShowRegModal(false)}>{t.cancelBtn}</button>
+                <button type="submit" className="btn-submit">{t.registerBtn}</button>
               </div>
             </form>
           </div>
@@ -1905,10 +2020,10 @@ export default function App() {
       {showReportModal && (
         <div className="modal-overlay">
           <div className="modal-content" style={{ maxHeight: '90vh', overflowY: 'auto' }}>
-            <h3>Report a Hazard</h3>
+            <h3>{t.reportModalTitle}</h3>
             <form onSubmit={handleReportSubmit}>
               <div className="form-group">
-                <label>Location Name:</label>
+                <label>{t.locationNameLabel}</label>
                 <input 
                   type="text" 
                   required 
@@ -1918,7 +2033,7 @@ export default function App() {
                 />
               </div>
               <div className="form-group">
-                <label>State:</label>
+                <label>{t.stateLabel}</label>
                 <select value={reportStateName} onChange={handleReportStateChange}>
                   <option value="Assam">Assam</option>
                   <option value="Meghalaya">Meghalaya</option>
@@ -1931,7 +2046,7 @@ export default function App() {
                 </select>
               </div>
               <div className="form-group">
-                <label>District:</label>
+                <label>{t.districtLabel}</label>
                 <select value={reportDistrict} onChange={e => setReportDistrict(e.target.value)}>
                   {NER_DISTRICTS[reportStateName].map(dist => (
                     <option key={dist} value={dist}>{dist}</option>
@@ -1939,7 +2054,7 @@ export default function App() {
                 </select>
               </div>
               <div className="form-group">
-                <label>Hazard Type:</label>
+                <label>{t.hazardTypeLabel}</label>
                 <select value={reportType} onChange={e => setReportType(e.target.value)}>
                   <option value="Landslide">Landslide</option>
                   <option value="Road Crack">Road Crack</option>
@@ -1949,12 +2064,12 @@ export default function App() {
                 </select>
               </div>
               <div className="form-group">
-                <label>Upload Photo:</label>
+                <label>{t.uploadPhotoLabel}</label>
                 <input type="file" accept="image/*" onChange={e => setReportPhoto(e.target.files?.[0] || null)} />
               </div>
               <div className="modal-actions">
-                <button type="button" className="btn-cancel" onClick={() => setShowReportModal(false)}>Cancel</button>
-                <button type="submit" className="btn-submit">Submit Report</button>
+                <button type="button" className="btn-cancel" onClick={() => setShowReportModal(false)}>{t.cancelBtn}</button>
+                <button type="submit" className="btn-submit">{t.submitReportBtn}</button>
               </div>
             </form>
           </div>
@@ -1967,11 +2082,11 @@ export default function App() {
           <div className="modal-content" style={{ textAlign: 'center', maxWidth: '400px', padding: '30px' }}>
             <div style={{ fontSize: '40px', marginBottom: '15px' }}>📸</div>
             <h3 style={{ color: '#e53e3e', marginBottom: '20px', fontSize: '24px' }}>Submission Declined</h3>
-            <p style={{ fontSize: '16px', fontWeight: 'bold', marginBottom: '30px', color: '#102a43' }}>
+            <p style={{ fontSize: '16px', fontWeight: 'bold', marginBottom: '30px', color: isDarkMode ? '#e2e8f0' : '#102a43' }}>
               Photographic evidence is strictly required to verify the hazard report. Please upload a photo to proceed.
             </p>
             <button className="btn-submit" onClick={() => { setPhotoDeclineAlert(false); setShowReportModal(true); }} style={{ width: '100%', padding: '12px' }}>
-              OK
+              {t.okBtn}
             </button>
           </div>
         </div>
@@ -1979,8 +2094,8 @@ export default function App() {
 
       {/* FOOTER */}
       <footer>
-        <p>Landslide Risk Monitoring System © 2026</p>
-        <p>Tech Titans — SIH 2026</p>
+        <p>{t.footerCopyright}</p>
+        <p>Tech Titans — {t.projectTag}</p>
       </footer>
     </>
   );
