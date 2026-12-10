@@ -1,0 +1,7 @@
+              {aiScanStatus === 'scanning' && '⏳ Analyzing Satellite & Terrain Data...'}
+              {aiScanStatus === 'complete' && '🔄 Click to Scan Again'}
+            </button>
+
+
+            <p>
+              Simulate changing environmental conditions
